@@ -4,6 +4,7 @@ import { holidayOn } from './holidays.js';
 import { esc, toISODate, parseDate, todayLocal, ddayLabel, daysUntil, icons } from './util.js';
 import { localISO, eventsOn, parseRule, sameRule, describeRule, hm, eventTime, daysBetween, addDays } from './recur.js';
 import { COLORS, colorOf, isCustomColor, REPEAT_ICON } from './colors.js';
+import { weatherOn, onWeather, loadWeather } from './weather.js';
 import { pickEmoji, emojiTag } from './emoji.js';
 import { setupSearch, searchDialogHTML, searchIcon } from './search.js';
 import { applyEdit, createEvent, linkDday, deleteEvent, askScope, scopeOptions, findOccurrence, moveEvent } from './events.js';
@@ -99,10 +100,12 @@ function monthHTML(y, m, s) {
       .map((ev) => `<span class="chip-ev" data-event="${ev.id}" data-occ="${ev._occ}" style="background:${colorOf(ev.color).bg}"><span class="chip-t">${esc(ev.title)}</span>${emojiTag(ev)}</span>`)
       .join('');
     const more = evs.length > maxChips ? `<span class="chip-more">+${evs.length - maxChips}</span>` : '';
+    const wx = weatherOn(iso);
     const label = `${d.getMonth() + 1}월 ${d.getDate()}일${hol ? `, ${hol}` : ''}${evs.length ? `, 일정 ${evs.length}개` : ''}`;
     cells.push(`
       <button class="${cls}" data-date="${iso}" aria-label="${esc(label)}" aria-pressed="${iso === selected}">
         <span class="cal-num">${d.getDate()}</span>
+        ${wx ? `<span class="cal-wx" title="${wx.min}° ~ ${wx.max}°" aria-hidden="true">${wx.emoji}</span>` : ''}
         ${hol ? `<span class="cal-hol">${esc(hol)}</span>` : ''}
         ${chips}${more}
       </button>`);
@@ -295,6 +298,8 @@ export const calendar = {
     el.querySelector('[data-action=search]').addEventListener('click', () => search.open());
     el.querySelector('[data-action=add]').addEventListener('click', () => dialog.open(null, selected));
     // 사이드바의 '새 일정'·단축키가 쓰는 손잡이
+    loadWeather();
+    const offWx = onWeather(() => { if (el.isConnected) rerender(); else offWx(); });
     ctx = { el, rerender, shift, goToday, openNew: () => dialog.open(null, selected), openSearch: () => search.open() };
     requestAnimationFrame(flushNew);
 
