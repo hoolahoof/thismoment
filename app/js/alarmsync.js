@@ -51,8 +51,7 @@ function render() {
     banner = document.createElement('div');
     banner.className = 'alarm-sync-banner';
     banner.setAttribute('role', 'status');
-    // 버튼은 두지 않는다 (알람 탭에 '변경된 알람 적용' 링크가 있다)
-    banner.innerHTML = '<span>⏰ 알람이 바뀌었어요.<br>시계에 반영해야 울려요.</span>';
+    banner.innerHTML = `<span>⏰ 알람이 바뀌었어요.<br>시계에 반영해야 울려요.</span><a class="btn primary" href="${SHORTCUT_RUN_URL}">반영</a>`;
     document.body.appendChild(banner);
   }
 }

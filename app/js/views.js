@@ -377,10 +377,7 @@ const alarm = {
               ${isOnce(a)
                 ? `<span class="muted small">한 번만 · ${a.once_on ? onceWhen(a.once_on) : ''} (울린 뒤 자동 삭제)</span>`
                 : `<span class="muted small">${daysText(a.days)}${next ? ` · 다음 ${shortDate(next)}` : ''}</span>
-              <button class="badge ${a.skip_holidays ? 'badge-skip' : 'badge-ring'}" data-action="holiday" data-id="${a.id}"
-                aria-pressed="${a.skip_holidays}" aria-label="공휴일 설정 바꾸기">
-                ${a.skip_holidays ? '공휴일엔 안 울림' : '공휴일에도 울림'}
-              </button>`}
+              ${a.skip_holidays ? `<button class="badge badge-skip" data-action="holiday" data-id="${a.id}" aria-pressed="true" aria-label="공휴일에는 울리지 않음, 누르면 울리게 바꾸기">공휴일 ✕</button>` : ''}`}
             </div>
             <div class="alarm-side">
               <button class="switch" data-action="toggle" data-id="${a.id}" aria-pressed="${a.enabled}" aria-label="${esc(a.label)} 켜기"><span></span></button>

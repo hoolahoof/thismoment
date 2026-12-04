@@ -1,6 +1,7 @@
 // 오늘 하루: 하루에 하나씩 쓰는 일기. 가운데 큰 페이지에 쓰고, 위(어제)·아래(내일) 작고 흐린 페이지를 눌러 넘긴다.
 // 입력하면 잠깐 멈춘 뒤 자동 저장된다 (저장 버튼 없음).
 import { fixBeforeCaret } from './spell.js';
+import { weatherOn, onWeather, loadWeather } from './weather.js';
 import * as store from './store.js';
 import { esc, parseDate, toISODate, todayLocal, icons } from './util.js';
 import { addDays } from './recur.js';
@@ -159,11 +160,12 @@ export const diary = {
     const ta = main.querySelector('textarea');
     const stateEl = main.querySelector('[data-slot=state]');
 
+    const wxTag = (iso) => { const w = weatherOn(iso); return w ? `<span class="diary-wx" title="${w.label} ${Math.round(w.min)}° ~ ${Math.round(w.max)}°">${w.emoji}</span>` : ''; };
     const peekHTML = (iso, s) => {
       const row = s.data.diary.find((r) => r.entry_date === iso);
       const tag = tagOf(iso);
       const body = row?.body.trim() ? `<span class="dp-text">${esc(row.body.trim().split('\n')[0])}</span>` : '<span class="dp-text muted">쓴 기록이 없어요</span>';
-      return `<span class="dp-date">${tag ? `${tag} · ` : ''}<span class="${toneOf(iso, s)}">${dateText(iso)}</span></span>${body}<span class="dp-arrow">${arrow(1)}</span>`;
+      return `<span class="dp-date">${tag ? `${tag} · ` : ''}<span class="${toneOf(iso, s)}">${dateText(iso)}</span>${wxTag(iso)}</span>${body}<span class="dp-arrow">${arrow(1)}</span>`;
     };
 
     // ── 오른쪽: 미니 달력 / 키워드 검색 ──
@@ -210,7 +212,7 @@ export const diary = {
       ta.disabled = !s.diaryReady;
       main.dataset.date = iso;
             const tag = tagOf(iso);
-      el.querySelector('[data-slot=title]').innerHTML = `${tag ? `<span class="diary-tag ${iso === t ? 'now' : ''}">${tag}</span>` : ''}<span class="diary-date ${toneOf(iso, s)}">${dateText(iso)}</span>`;
+      el.querySelector('[data-slot=title]').innerHTML = `${tag ? `<span class="diary-tag ${iso === t ? 'now' : ''}">${tag}</span>` : ''}<span class="diary-date ${toneOf(iso, s)}">${dateText(iso)}</span>${wxTag(iso)}`;
       // 그날의 일정 제목을 스티커처럼 붙인다 (휴일 표시는 위의 빨간 이름으로 이미 나옴)
       main.querySelector('[data-slot=stickers]').innerHTML = eventsOn(iso, s.data.events)
         .filter((ev) => !ev.is_holiday)
@@ -402,6 +404,8 @@ export const diary = {
 
     ctx = { el, go: (d) => go(d) };
     el._paint = (s) => { if (pressing) deferred = true; else paint(s); };
+    loadWeather();
+    const offWx = onWeather(() => { if (el.isConnected) paint(store.getState(), { force: true }); else offWx(); });
     paint(store.getState(), { force: true });
   },
 
