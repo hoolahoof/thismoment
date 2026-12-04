@@ -1,6 +1,7 @@
 // 홈(대시보드): 오늘 날짜·휴일 여부, 가까운 디데이, 오늘 알람(울림/쉼), 오늘 일정, 오늘 할 일을 한 화면에.
 import * as store from './store.js';
 import { holidayOn, alarmOn, nextRing } from './holidays.js';
+import { weatherOn, nowTemp, placeName, onWeather, loadWeather } from './weather.js';
 import { esc, ddayIcon, fmtDate, icons, toISODate, parseDate, todayLocal, ddayLabel, daysUntil } from './util.js';
 import { eventsOn, eventTime, addDays } from './recur.js';
 import { colorOf, REPEAT_ICON } from './colors.js';
@@ -86,6 +87,10 @@ export const home = {
       </button>
       </div>`;
 
+    // 날씨: 위치 권한을 확인해 불러오고, 도착하면 홈을 다시 그린다
+    loadWeather();
+    const offWx = onWeather(() => { if (el.isConnected) home.update(el, store.getState()); else offWx(); });
+
     el.addEventListener('click', async (e) => {
       // 디데이 카드: 캘린더에서 그 날짜를 열기
       const dd = e.target.closest('[data-dday-date]');
@@ -155,7 +160,15 @@ export const home = {
       .filter((x) => !x.count_up && daysUntil(x.target_date) >= 0)
       .sort((a, b) => a.target_date.localeCompare(b.target_date))
       .slice(0, 3);
-    el.querySelector('[data-slot=strip]').innerHTML = top
+    const w = weatherOn(toISODate(todayLocal()));
+    const wxCard = w ? `<div class="wx-card" role="group" aria-label="오늘 날씨">
+          <span class="wx-place">📍 ${placeName()}</span>
+          <span class="wx-emoji" aria-hidden="true">${w.emoji}</span>
+          <span class="wx-temp">${nowTemp() != null ? Math.round(nowTemp()) : Math.round(w.max)}°</span>
+          <span class="wx-sub">${esc(w.label)} · ${Math.round(w.min)}° / ${Math.round(w.max)}°${w.rain != null ? ` · 💧${w.rain}%` : ''}</span>
+        </div>` : '';
+    el.querySelector('[data-slot=strip]').classList.toggle('has-wx', !!w);
+    el.querySelector('[data-slot=strip]').innerHTML = wxCard + top
       .map((x) => {
         const n = daysUntil(x.target_date);
         return `<button class="dday-card ${n <= 7 ? 'is-near' : ''}" type="button" data-dday-date="${x.target_date}" aria-label="${esc(x.title)} ${ddayLabel(x)}, 캘린더에서 날짜 보기">

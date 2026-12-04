@@ -45,6 +45,7 @@ document.addEventListener('click', (e) => {
 
 function render() {
   if (!isIOS()) return;
+  document.body.classList.toggle('has-sync-banner', isPending());
   if (!isPending()) { banner?.remove(); banner = null; return; }
   if (!banner) {
     banner = document.createElement('div');

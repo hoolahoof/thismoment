@@ -232,6 +232,12 @@ a.btn { text-decoration: none; }
 
 .dday-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .dday-grid:empty { display: none; }
+/* 오늘 날씨 카드: 디데이 카드와 같은 크기로 나란히 (모바일 2칸 중 1칸) */
+.wx-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.wx-place { font-size: var(--font-size-xs, 12px); color: var(--color-muted); }
+.wx-emoji { font-size: 28px; line-height: 1.2; }
+.wx-temp { font-size: 28px; font-weight: var(--font-weight-bold); line-height: 1.1; }
+.wx-sub { font-size: var(--font-size-sm); color: var(--color-muted); }
 .dday-card {
   display: grid; grid-template-columns: 1fr auto; column-gap: var(--space-2); align-items: end;
   padding: var(--space-3) var(--space-4); text-align: left; cursor: pointer;
@@ -735,6 +741,7 @@ dialog.sheet.tall { height: 92dvh; }
   .home-body > .home-all-empty, .home-body > .quote { grid-column: 1 / -1; }
   .home-body > .home-sec[data-sec=alarms] { grid-column: 1 / -1; }
   .dday-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dday-grid.has-wx { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* ── 오늘하루(일기) ── */
@@ -889,3 +896,7 @@ dialog.sheet.tall { height: 92dvh; }
   font-size: var(--font-size-sm);
 }
 .alarm-sync-banner .btn { flex: none; height: 36px; }
+
+/* 시계 반영 안내가 떠 있으면 + 버튼과 맨 아래 내용을 그만큼 위로 */
+.has-sync-banner .fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 88px); }
+.has-sync-banner .view { padding-bottom: calc(var(--tabbar-h) + var(--safe-b) + 150px); }
