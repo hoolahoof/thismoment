@@ -293,7 +293,23 @@ a.btn { text-decoration: none; }
 .alarm-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; }
 .alarm-top { display: flex; align-items: baseline; gap: 10px; }
 .alarm-time { font-size: 30px; font-weight: var(--font-weight-bold); letter-spacing: -0.5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.alarm-label { font-size: var(--font-size-md); font-weight: var(--font-weight-medium); }
+/* 이름은 버튼이라 그 자리에서 입력칸으로 바뀐다 (Enter·바깥 탭 저장) */
+.alarm-label {
+  min-width: 0; max-width: 100%; padding: 1px 2px; margin: -1px -2px;
+  font: inherit; font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
+  color: inherit; background: none; border: 0; border-radius: var(--radius-chip);
+  text-align: left; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+@media (hover: hover) { .alarm-label:hover { background: var(--color-surface-2); } }
+.alarm-label:focus-visible { outline: var(--focus-ring) solid var(--color-accent); outline-offset: 1px; }
+.alarm-label-input {
+  flex: 1 1 auto; min-width: 0; width: 8.5em; max-width: 100%; height: 28px; padding: 0 var(--space-2); margin: -1px 0;
+  border: 1px solid var(--color-accent); border-radius: var(--radius-chip);
+  background: var(--color-surface); color: var(--color-text);
+  font-size: var(--font-size-md); font-weight: var(--font-weight-medium);
+}
+.alarm-label-input:focus-visible { outline: var(--focus-ring) solid var(--color-accent-soft); outline-offset: 0; }
+.alarm.is-off .alarm-label-input { color: var(--color-muted); }
 .alarm-side { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
 .badge { min-height: 28px; padding: 0 10px; border-radius: var(--radius-chip); border: 1px solid currentColor; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); cursor: pointer; background: transparent; }
 .badge-skip { background: var(--color-danger-soft); color: var(--color-danger); }

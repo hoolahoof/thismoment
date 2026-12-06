@@ -207,10 +207,14 @@ const onceWhen = (iso) => {
   return iso === t ? '오늘' : iso === toISODate(tm) ? '내일' : shortDate(iso);
 };
 
+// 카드에서 이름을 바로 고치는 중인 입력칸. 다시 그릴 때 입력하던 글을 지키려고 여기에 둔다.
+let alarmRename = null;
+
 const alarm = {
   mount(el) {
     let formDays = [1, 2, 3, 4, 5];
     let editingId = null; // 수정 중인 알람 id (없으면 새로 만들기)
+    alarmRename = null; // 화면을 새로 열면 고치던 입력칸은 버린다
     el.innerHTML = `
       ${header('알람', `<button class="btn primary" data-action="new" aria-expanded="false">${icons.plus}추가</button>`)}
       <form class="card form" data-slot="form" hidden>
@@ -324,11 +328,70 @@ const alarm = {
       }
     });
 
+    // 이름을 누르면 그 자리에서 입력칸으로 바꾼다: Enter·바깥 탭 = 저장, Esc = 취소
+    const closeRename = () => {
+      const cur = alarmRename;
+      alarmRename = null;
+      return cur;
+    };
+    // 이름이 실제로 바뀌었을 때만 저장하고 시계에 반영하라고 알린다
+    const saveRename = (input, a) => {
+      if (alarmRename?.input !== input) return; // 이미 취소했거나 목록이 다시 그려졌다
+      const next = input.value.trim();
+      closeRename();
+      if (!next || next === a.label) { // 빈 이름이면 원래 이름 그대로
+        alarm.update(el, store.getState());
+        return;
+      }
+      input.readOnly = true; // 저장하는 동안 또 고치지 않게
+      store.update('alarms', a.id, { label: next })
+        .then(() => markChanged())
+        .catch((err) => {
+          alert('이름을 저장하지 못했어요: ' + err.message);
+          alarm.update(el, store.getState());
+        });
+    };
+    const cancelRename = () => {
+      const cur = closeRename();
+      if (!cur) return;
+      alarm.update(el, store.getState());
+      const back = [...el.querySelectorAll('[data-action=rename]')].find((x) => x.dataset.id === cur.id);
+      back?.focus();
+    };
+    const beginRename = (a, labelEl) => {
+      if (alarmRename) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'alarm-label-input';
+      input.value = a.label ?? '';
+      input.maxLength = 30;
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.setAttribute('aria-label', '알람 이름');
+      input.setAttribute('enterkeyhint', 'done');
+      // 입력칸을 누른 것이 카드·토글·수정 버튼 클릭으로 번지지 않게 한다
+      ['pointerdown', 'click'].forEach((t) => input.addEventListener(t, (ev) => ev.stopPropagation()));
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); cancelRename(); }
+      });
+      input.addEventListener('blur', () => saveRename(input, a));
+      labelEl.replaceWith(input);
+      alarmRename = { id: a.id, input };
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    };
+
     el.querySelector('[data-slot=list]').addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-action]');
       if (!b) return;
       const a = store.getState().data.alarms.find((x) => x.id === b.dataset.id);
       if (!a) return;
+      if (b.dataset.action === 'rename') {
+        e.stopPropagation();
+        beginRename(a, b);
+        return;
+      }
       if (b.dataset.action === 'edit') {
         // 수정: 위쪽 입력창에 지금 값을 채워서 연다
         editingId = a.id;
@@ -362,6 +425,8 @@ const alarm = {
   },
 
   update(el, s) {
+    // 이름을 고치는 중에는 목록을 다시 그리지 않는다 (입력하던 글과 커서를 지킨다)
+    if (alarmRename) return;
     const alarms = [...s.data.alarms].sort((a, b) => a.time.localeCompare(b.time));
 
     el.querySelector('[data-slot=list]').innerHTML = alarms.length
@@ -372,7 +437,7 @@ const alarm = {
             <div class="alarm-main">
               <div class="alarm-top">
                 <span class="alarm-time">${a.time.slice(0, 5)}</span>
-                <span class="alarm-label">${esc(a.label)}</span>
+                <button type="button" class="alarm-label" data-action="rename" data-id="${a.id}" aria-label="${esc(a.label)} 이름 바로 수정" title="눌러서 이름 바로 수정">${esc(a.label)}</button>
               </div>
               ${isOnce(a)
                 ? `<span class="muted small">한 번만 · ${a.once_on ? onceWhen(a.once_on) : ''} (울린 뒤 자동 삭제)</span>`
