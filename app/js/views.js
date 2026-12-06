@@ -218,7 +218,7 @@ const alarm = {
     el.innerHTML = `
       ${header('알람', `<button class="btn primary" data-action="new" aria-expanded="false">${icons.plus}추가</button>`)}
       <form class="card form" data-slot="form" hidden>
-        <h2 class="form-title" data-slot="form-title">새 알람</h2>
+        <h2 class="form-title" data-slot="form-title" tabindex="-1">새 알람</h2>
         <div class="form-row">
           <label>시간<input type="time" name="time" value="07:00" required></label>
           <label class="grow">이름<input name="label" maxlength="30" placeholder="예: 출근"></label>
@@ -328,6 +328,23 @@ const alarm = {
       }
     });
 
+    // 수정: 위쪽 입력창에 지금 값을 채워서 연다 (카드를 누르면 바로 이 창이 열린다)
+    const openEdit = (a) => {
+      editingId = a.id;
+      formDays = [...(a.days ?? [])];
+      form.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(formDays.includes(Number(c.dataset.day)))));
+      form.elements.namedItem('time').value = a.time.slice(0, 5);
+      form.elements.namedItem('label').value = a.label;
+      form.elements.namedItem('skip_holidays').checked = !!a.skip_holidays;
+      const titleEl = form.querySelector('[data-slot=form-title]');
+      titleEl.textContent = '알람 수정';
+      syncOnce();
+      form.hidden = false;
+      toggleBtn.setAttribute('aria-expanded', 'true');
+      form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      titleEl.focus({ preventScroll: true }); // 화면 낭독기가 '알람 수정'을 읽도록
+    };
+
     // 이름을 누르면 그 자리에서 입력칸으로 바꾼다: Enter·바깥 탭 = 저장, Esc = 취소
     const closeRename = () => {
       const cur = alarmRename;
@@ -382,29 +399,41 @@ const alarm = {
       input.setSelectionRange(input.value.length, input.value.length);
     };
 
-    el.querySelector('[data-slot=list]').addEventListener('click', async (e) => {
+    const list = el.querySelector('[data-slot=list]');
+    // 이름을 고치는 중에 카드의 다른 곳을 눌러 blur(저장)가 일어난 경우, 그 클릭으로 수정 창까지 열지 않는다
+    let cardPressedWhileRenaming = false;
+    list.addEventListener('pointerdown', (e) => {
+      cardPressedWhileRenaming = !!alarmRename && !e.target.closest('.alarm-label-input');
+    });
+    // 키보드: 카드에 초점을 두고 Enter/스페이스 → 수정 창 (안쪽 버튼은 자기 키로 동작)
+    list.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const li = e.target.closest('li.alarm');
+      if (!li || e.target !== li) return;
+      const a = store.getState().data.alarms.find((x) => x.id === li.dataset.id);
+      if (!a) return;
+      e.preventDefault();
+      openEdit(a);
+    });
+
+    list.addEventListener('click', async (e) => {
+      const renamingEnded = cardPressedWhileRenaming;
+      cardPressedWhileRenaming = false;
       const b = e.target.closest('button[data-action]');
-      if (!b) return;
+      if (!b) {
+        // 안쪽 버튼이 아니라 카드(행)를 눌렀다 → 그 알람 수정 창을 바로 연다
+        if (renamingEnded) return; // 방금 이름 저장만 하고 끝낸다
+        const li = e.target.closest('li.alarm');
+        if (!li) return;
+        const row = store.getState().data.alarms.find((x) => x.id === li.dataset.id);
+        if (row) openEdit(row);
+        return;
+      }
       const a = store.getState().data.alarms.find((x) => x.id === b.dataset.id);
       if (!a) return;
       if (b.dataset.action === 'rename') {
         e.stopPropagation();
         beginRename(a, b);
-        return;
-      }
-      if (b.dataset.action === 'edit') {
-        // 수정: 위쪽 입력창에 지금 값을 채워서 연다
-        editingId = a.id;
-        formDays = [...(a.days ?? [])];
-        form.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(formDays.includes(Number(c.dataset.day)))));
-        form.elements.namedItem('time').value = a.time.slice(0, 5);
-        form.elements.namedItem('label').value = a.label;
-        form.elements.namedItem('skip_holidays').checked = !!a.skip_holidays;
-        form.querySelector('[data-slot=form-title]').textContent = '알람 수정';
-        syncOnce();
-        form.hidden = false;
-        toggleBtn.setAttribute('aria-expanded', 'true');
-        form.scrollIntoView({ block: 'start', behavior: 'smooth' });
         return;
       }
       try {
@@ -433,7 +462,7 @@ const alarm = {
       ? alarms.map((a) => {
           const next = nextRing(a, s);
           return `
-          <li class="card alarm ${a.enabled ? '' : 'is-off'}">
+          <li class="card alarm ${a.enabled ? '' : 'is-off'}" data-id="${a.id}" tabindex="0" aria-label="${esc(a.time.slice(0, 5))} ${esc(a.label)} 알람, 눌러서 수정">
             <div class="alarm-main">
               <div class="alarm-top">
                 <span class="alarm-time">${a.time.slice(0, 5)}</span>
@@ -447,7 +476,6 @@ const alarm = {
             <div class="alarm-side">
               <button class="switch" data-action="toggle" data-id="${a.id}" aria-pressed="${a.enabled}" aria-label="${esc(a.label)} 켜기"><span></span></button>
               <div class="alarm-btns">
-                <button class="icon-btn" data-action="edit" data-id="${a.id}" aria-label="${esc(a.label)} 수정">${icons.edit}</button>
                 <button class="icon-btn" data-action="delete" data-id="${a.id}" aria-label="${esc(a.label)} 삭제">${icons.trash}</button>
               </div>
             </div>
