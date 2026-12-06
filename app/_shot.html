@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThisMoment — 화면 확인용 틀 (임시)</title>
+<style>
+  body { margin: 0; background: #fff; font: 13px -apple-system, "Malgun Gothic", sans-serif; }
+  .wrap { display: flex; gap: 24px; align-items: flex-start; padding: 16px; }
+  .phone { width: 390px; height: 844px; border: 0; box-shadow: 0 0 0 1px #ccc; flex: none; }
+  .note { color: #666; }
+</style>
+</head>
+<body>
+<div class="wrap"><iframe class="phone" id="f" src="index.html#/alarm"></iframe><p class="note">390 × 844 · 임시 확인용</p></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const w = p.get('w'), h = p.get('h'), theme = p.get('theme');
+  const f = document.getElementById('f');
+  if (w) f.style.width = w + 'px';
+  if (h) f.style.height = h + 'px';
+  f.addEventListener('load', () => {
+    try { if (theme) f.contentDocument.documentElement.dataset.theme = theme; } catch (e) {}
+  });
+</script>
+</body>
+</html>
