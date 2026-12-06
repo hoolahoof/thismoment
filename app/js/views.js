@@ -247,10 +247,15 @@ const alarm = {
 
     const form = el.querySelector('[data-slot=form]');
     const toggleBtn = el.querySelector('[data-action=new]');
+    // '추가'를 누르면 항상 '새 알람'으로 시작한다 (카드를 눌러 열린 '알람 수정' 상태가 남지 않게)
     toggleBtn.addEventListener('click', () => {
+      const opening = form.hidden;
       form.hidden = !form.hidden;
       toggleBtn.setAttribute('aria-expanded', String(!form.hidden));
-      if (!form.hidden) form.elements.namedItem('time').focus();
+      if (!form.hidden) {
+        if (opening) resetForm();
+        form.elements.namedItem('time').focus();
+      }
     });
     form.querySelector('.day-chips').addEventListener('click', (e) => {
       const b = e.target.closest('[data-day]');
@@ -266,8 +271,8 @@ const alarm = {
       form.querySelector('[data-slot=once-hint]').hidden = !once;
       form.querySelector('[data-slot=repeat-opts]').hidden = once;
     };
-    // 취소: 입력한 내용을 비우고 창을 닫는다
-    form.querySelector('[data-action=cancel-new]').addEventListener('click', () => {
+    // 입력한 내용을 비우고 '새 알람' 상태로 되돌린다
+    const resetForm = () => {
       editingId = null;
       form.querySelector('[data-slot=form-title]').textContent = '새 알람';
       formDays = [1, 2, 3, 4, 5];
@@ -279,6 +284,10 @@ const alarm = {
       msg.textContent = '';
       msg.classList.remove('error');
       syncOnce();
+    };
+    // 취소: 입력한 내용을 비우고 창을 닫는다
+    form.querySelector('[data-action=cancel-new]').addEventListener('click', () => {
+      resetForm();
       form.hidden = true;
       toggleBtn.setAttribute('aria-expanded', 'false');
       toggleBtn.focus();
