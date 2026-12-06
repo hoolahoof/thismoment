@@ -8,6 +8,8 @@ import { colorOf, REPEAT_ICON } from './colors.js';
 import { setSelected } from './calendar.js';
 import { startQuotes } from './quotes.js';
 import { emojiTag } from './emoji.js';
+import { exercisesOn, weekPlan, weekDoneCount, exerciseRow } from './workout.js';
+import { deleteEvent } from './events.js';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -33,6 +35,27 @@ function nextAlarm(alarms, s) {
 }
 
 let timer = null;
+let workoutBusy = false; // 체크를 두 번 눌러 같은 일정이 두 개 생기지 않게
+
+// 오늘 운동 체크/해제: 일정(events)에 하루 종일 '운동'을 넣고 뺀다
+async function toggleWorkout() {
+  if (workoutBusy) return;
+  workoutBusy = true;
+  const todayISO = toISODate(todayLocal());
+  const mine = exercisesOn(todayISO, store.getState().data.events);
+  try {
+    if (mine.length) {
+      // 오늘 운동 일정을 지운다 (반복 일정이면 오늘 하루만 빼고, 그날 직접 만든 일정이면 그 일정을 지운다)
+      for (const occ of mine) await deleteEvent({ occ, scope: 'one' });
+    } else {
+      await store.insert('events', exerciseRow(todayISO));
+    }
+  } catch (err) {
+    alert('저장하지 못했어요: ' + err.message);
+  } finally {
+    workoutBusy = false;
+  }
+}
 
 export const home = {
   mount(el) {
@@ -49,6 +72,23 @@ export const home = {
 
       <div class="dday-grid" data-slot="strip"></div>
       <a class="dday-more" href="#/dday">D-Day 전체 보기 ›</a>
+
+      <section class="home-sec" data-sec="workout">
+        <div class="section-row">
+          <h2 class="section-title">오늘 운동</h2>
+          <span class="muted small" data-slot="wo-count"></span>
+        </div>
+        <button class="card wo-card" type="button" data-workout aria-pressed="false">
+          <span class="wo-top">
+            <span class="wo-check" aria-hidden="true">${icons.check}</span>
+            <span class="wo-text">
+              <span class="wo-title"><span class="wo-emo">💪</span> 운동</span>
+              <span class="wo-state" data-slot="wo-state">눌러서 체크</span>
+            </span>
+          </span>
+          <span class="wo-week" data-slot="wo-week" aria-hidden="true"></span>
+        </button>
+      </section>
 
       <section class="home-sec" data-sec="events">
         <h2 class="section-title">오늘 일정</h2>
@@ -103,6 +143,10 @@ export const home = {
       if (go) {
         setSelected(toISODate(todayLocal()));
         location.hash = '#/' + go.dataset.go;
+        return;
+      }
+      if (e.target.closest('[data-workout]')) {
+        await toggleWorkout();
         return;
       }
       const b = e.target.closest('[data-todo]');
@@ -178,6 +222,18 @@ export const home = {
           <span class="dday-card-date">${fmtDate(x.target_date)}</span>
         </button>`;
       })
+      .join('');
+
+    // 오늘 운동 (이번 주 월~일 진행) — 홈에서 바로 체크/해제
+    const week = weekPlan(s.data.events, todayISO);
+    const doneToday = !!week.find((d) => d.iso === todayISO)?.done;
+    const woBtn = el.querySelector('[data-workout]');
+    woBtn.setAttribute('aria-pressed', String(doneToday));
+    woBtn.setAttribute('aria-label', doneToday ? '오늘 운동 체크 해제' : '오늘 운동 완료 체크');
+    el.querySelector('[data-slot=wo-count]').textContent = `이번 주 ${weekDoneCount(s.data.events, todayISO)}회`;
+    el.querySelector('[data-slot=wo-state]').textContent = doneToday ? '완료했어요' : '눌러서 체크';
+    el.querySelector('[data-slot=wo-week]').innerHTML = week
+      .map((d) => `<span class="wo-day${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}${d.future ? ' is-future' : ''}"><i class="wo-bar"></i><span class="wo-dw">${d.dow}</span></span>`)
       .join('');
 
     // 알람
