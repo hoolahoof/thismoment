@@ -798,7 +798,8 @@ dialog.sheet.tall { height: 92dvh; }
   .view:has(.cal-head) > .kbd-hint { display: block; grid-column: 1; margin: 0; }
   .view:has(.cal-head) > .fab { display: none; }
   .cal-cell { min-height: 112px; padding: 4px 4px 6px; }
-  .cal-wo { font-size: 13px; }
+  /* 데스크탑은 칸이 넓어서 날짜 숫자 바로 왼쪽에 붙인다 */
+  .cal-wo { left: auto; right: calc(50% + 14px); font-size: 13px; }
   .cal-wx { top: 5px; right: 6px; font-size: 14px; }
   .cal-grid .chip-ev { font-size: 12px; line-height: 18px; padding: 0 5px; }
   .cal-hol, .chip-more { font-size: 11px; }
