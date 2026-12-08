@@ -123,8 +123,20 @@ export function occurrenceAt(ev, occISO) {
   return { ...ev, starts_at: start.toISOString(), ends_at: end.toISOString(), _occ: occISO };
 }
 
-// 그 날에 보이는 일정들 (반복 일정은 그날의 모습으로 바꿔서)
+// 운동 체크는 표를 새로 만들지 않고 일정(events)에 하루 종일 '운동' 한 줄로 저장한다.
+// 그 줄은 '일정'이 아니라 체크 표시이므로, 일정을 보여주는 어느 화면에도 나오지 않게 여기서 걸러낸다.
+// (달력에는 날짜 왼쪽 💪 로만 보인다. 세는 쪽은 eventsOnAll 로 원본을 본다)
+export function isWorkoutEvent(ev) {
+  return !!ev.all_day && !ev.is_holiday && (ev.title || '').trim() === '운동';
+}
+
+// 그 날에 보이는 일정들 (반복 일정은 그날의 모습으로 바꿔서). 운동 체크 줄은 뺀다
 export function eventsOn(iso, events) {
+  return eventsOnAll(iso, events).filter((ev) => !isWorkoutEvent(ev));
+}
+
+// 운동 체크 줄까지 포함한 그 날의 모든 줄 (운동 세는 곳에서만 쓴다)
+export function eventsOnAll(iso, events) {
   const out = [];
   for (const ev of events) {
     const rule = parseRule(ev.recurrence);

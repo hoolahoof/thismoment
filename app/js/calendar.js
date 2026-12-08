@@ -8,6 +8,7 @@ import { weatherOn, onWeather, loadWeather } from './weather.js';
 import { pickEmoji, emojiTag } from './emoji.js';
 import { setupSearch, searchDialogHTML, searchIcon } from './search.js';
 import { applyEdit, createEvent, linkDday, deleteEvent, askScope, scopeOptions, findOccurrence, moveEvent } from './events.js';
+import { didWorkout, EXERCISE_EMOJI } from './workout.js';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const pad = (n) => String(n).padStart(2, '0');
@@ -101,10 +102,12 @@ function monthHTML(y, m, s) {
       .join('');
     const more = evs.length > maxChips ? `<span class="chip-more">+${evs.length - maxChips}</span>` : '';
     const wx = weatherOn(iso);
-    const label = `${d.getMonth() + 1}월 ${d.getDate()}일${hol ? `, ${hol}` : ''}${evs.length ? `, 일정 ${evs.length}개` : ''}`;
+    // 운동한 날은 일정 막대 대신 날짜 숫자 왼쪽에 💪 만 붙인다
+    const wo = didWorkout(iso, s.data.events);
+    const label = `${d.getMonth() + 1}월 ${d.getDate()}일${hol ? `, ${hol}` : ''}${wo ? ', 운동' : ''}${evs.length ? `, 일정 ${evs.length}개` : ''}`;
     cells.push(`
       <button class="${cls}" data-date="${iso}" aria-label="${esc(label)}" aria-pressed="${iso === selected}">
-        <span class="cal-num">${d.getDate()}</span>
+        ${wo ? `<span class="cal-day"><span class="cal-wo" aria-hidden="true">${EXERCISE_EMOJI}</span><span class="cal-num">${d.getDate()}</span></span>` : `<span class="cal-num">${d.getDate()}</span>`}
         ${wx ? `<span class="cal-wx" title="${wx.min}° ~ ${wx.max}°" aria-hidden="true">${wx.emoji}</span>` : ''}
         ${hol ? `<span class="cal-hol">${esc(hol)}</span>` : ''}
         ${chips}${more}

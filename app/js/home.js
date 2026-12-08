@@ -107,14 +107,14 @@ export const home = {
 
       <section class="home-sec" data-sec="workout">
         <div class="section-row">
-          <h2 class="section-title">오늘 운동</h2>
+          <h2 class="section-title">운동</h2>
           <span class="muted small" data-slot="wo-count"></span>
         </div>
         <div class="card wo-card">
           <button class="wo-top" type="button" data-workout aria-pressed="false">
-            <span class="wo-check" aria-hidden="true">${icons.check}</span>
+            <span class="wo-emo" aria-hidden="true">💪</span>
             <span class="wo-text">
-              <span class="wo-title"><span class="wo-emo">💪</span> 운동</span>
+              <span class="wo-title" data-slot="wo-title">오늘 운동</span>
               <span class="wo-state" data-slot="wo-state">눌러서 체크</span>
             </span>
           </button>
@@ -268,9 +268,10 @@ export const home = {
     const doneToday = !!week.find((d) => d.iso === todayISO)?.done;
     const woBtn = el.querySelector('[data-workout]');
     woBtn.setAttribute('aria-pressed', String(doneToday));
-    woBtn.setAttribute('aria-label', doneToday ? '오늘 운동 체크 해제' : '오늘 운동 완료 체크');
+    woBtn.setAttribute('aria-label', doneToday ? '오운완, 누르면 오늘 운동 체크 해제' : '오늘 운동 체크');
+    el.querySelector('[data-slot=wo-title]').textContent = doneToday ? '오운완' : '오늘 운동';
     el.querySelector('[data-slot=wo-count]').textContent = `이번 주 ${weekDoneCount(s.data.events, todayISO)}회`;
-    el.querySelector('[data-slot=wo-state]').textContent = doneToday ? '완료했어요' : '눌러서 체크';
+    el.querySelector('[data-slot=wo-state]').textContent = doneToday ? '오늘 운동 완료' : '눌러서 체크';
     syncWeek(el.querySelector('[data-slot=wo-week]'), week);
 
     // 알람

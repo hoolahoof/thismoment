@@ -1,7 +1,7 @@
 // 일정 검색: 제목·메모로 찾고, 결과를 누르면 그 날짜로 이동 (반복 일정은 다음에 오는 날).
 import * as store from './store.js';
 import { esc, toISODate, parseDate, todayLocal, icons } from './util.js';
-import { localISO, nextOccurrenceISO, parseRule, describeRule, eventTime } from './recur.js';
+import { localISO, nextOccurrenceISO, parseRule, describeRule, eventTime, isWorkoutEvent } from './recur.js';
 import { colorOf, REPEAT_ICON } from './colors.js';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -36,6 +36,7 @@ export function setupSearch(root, ctx) {
     const q = norm(input.value.trim());
     const todayISO = toISODate(todayLocal());
     const rows = store.getState().data.events
+      .filter((ev) => !isWorkoutEvent(ev)) // 운동 체크 줄은 일정이 아니라 검색에도 안 나온다
       .filter((ev) => !q || norm(ev.title).includes(q) || norm(ev.note).includes(q))
       .map((ev) => {
         const next = nextOccurrenceISO(ev, todayISO);
