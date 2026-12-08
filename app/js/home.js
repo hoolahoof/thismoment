@@ -37,23 +37,55 @@ function nextAlarm(alarms, s) {
 let timer = null;
 let workoutBusy = false; // 체크를 두 번 눌러 같은 일정이 두 개 생기지 않게
 
-// 오늘 운동 체크/해제: 일정(events)에 하루 종일 '운동'을 넣고 뺀다
-async function toggleWorkout() {
+// 운동 체크/해제: 일정(events)에 하루 종일 '운동'을 넣고 뺀다. iso를 주면 그 날짜(지난 날도 가능)
+async function toggleWorkout(iso = toISODate(todayLocal())) {
   if (workoutBusy) return;
   workoutBusy = true;
-  const todayISO = toISODate(todayLocal());
-  const mine = exercisesOn(todayISO, store.getState().data.events);
+  const mine = exercisesOn(iso, store.getState().data.events);
   try {
     if (mine.length) {
-      // 오늘 운동 일정을 지운다 (반복 일정이면 오늘 하루만 빼고, 그날 직접 만든 일정이면 그 일정을 지운다)
+      // 그날 운동 일정을 지운다 (반복 일정이면 그날 하루만 빼고, 그날 직접 만든 일정이면 그 일정을 지운다)
       for (const occ of mine) await deleteEvent({ occ, scope: 'one' });
     } else {
-      await store.insert('events', exerciseRow(todayISO));
+      await store.insert('events', exerciseRow(iso));
     }
   } catch (err) {
     alert('저장하지 못했어요: ' + err.message);
   } finally {
     workoutBusy = false;
+  }
+}
+
+// 이번 주 요일 버튼에 읽어 줄 이름 (예: "12/7 월요일 운동 체크")
+const woMD = (iso) => {
+  const d = parseDate(iso);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+};
+function woDayLabel(d) {
+  const day = `${woMD(d.iso)} ${d.dow}요일`;
+  if (d.future) return `${day}, 아직 오지 않은 날`;
+  return `${day} 운동 ${d.done ? '체크 해제' : '체크'}`;
+}
+
+// 이번 주 월~일 버튼: 날짜가 같으면 다시 만들지 않고 상태만 맞춘다 (누른 버튼의 포커스가 날아가지 않게)
+function syncWeek(box, week) {
+  const key = week.map((d) => d.iso).join();
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = week
+      .map((d) => `<button class="wo-day${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}${d.future ? ' is-future' : ''}" type="button" data-wo-date="${d.iso}" aria-pressed="${d.done}" aria-label="${esc(woDayLabel(d))}"${d.future ? ' disabled' : ''}><i class="wo-bar" aria-hidden="true"></i><span class="wo-dw" aria-hidden="true">${d.dow}</span></button>`)
+      .join('');
+    return;
+  }
+  for (const d of week) {
+    const b = box.querySelector(`[data-wo-date="${d.iso}"]`);
+    if (!b) continue;
+    b.classList.toggle('is-done', d.done);
+    b.classList.toggle('is-today', d.today);
+    b.classList.toggle('is-future', d.future);
+    b.disabled = d.future;
+    b.setAttribute('aria-pressed', String(d.done));
+    b.setAttribute('aria-label', woDayLabel(d));
   }
 }
 
@@ -78,16 +110,16 @@ export const home = {
           <h2 class="section-title">오늘 운동</h2>
           <span class="muted small" data-slot="wo-count"></span>
         </div>
-        <button class="card wo-card" type="button" data-workout aria-pressed="false">
-          <span class="wo-top">
+        <div class="card wo-card">
+          <button class="wo-top" type="button" data-workout aria-pressed="false">
             <span class="wo-check" aria-hidden="true">${icons.check}</span>
             <span class="wo-text">
               <span class="wo-title"><span class="wo-emo">💪</span> 운동</span>
               <span class="wo-state" data-slot="wo-state">눌러서 체크</span>
             </span>
-          </span>
-          <span class="wo-week" data-slot="wo-week" aria-hidden="true"></span>
-        </button>
+          </button>
+          <div class="wo-week" data-slot="wo-week" role="group" aria-label="이번 주 운동, 지난 날짜도 눌러서 체크"></div>
+        </div>
       </section>
 
       <section class="home-sec" data-sec="events">
@@ -147,6 +179,13 @@ export const home = {
       }
       if (e.target.closest('[data-workout]')) {
         await toggleWorkout();
+        return;
+      }
+      const woDay = e.target.closest('[data-wo-date]');
+      if (woDay) {
+        const iso = woDay.dataset.woDate;
+        if (iso > toISODate(todayLocal())) return; // 아직 오지 않은 날
+        await toggleWorkout(iso);
         return;
       }
       const b = e.target.closest('[data-todo]');
@@ -232,9 +271,7 @@ export const home = {
     woBtn.setAttribute('aria-label', doneToday ? '오늘 운동 체크 해제' : '오늘 운동 완료 체크');
     el.querySelector('[data-slot=wo-count]').textContent = `이번 주 ${weekDoneCount(s.data.events, todayISO)}회`;
     el.querySelector('[data-slot=wo-state]').textContent = doneToday ? '완료했어요' : '눌러서 체크';
-    el.querySelector('[data-slot=wo-week]').innerHTML = week
-      .map((d) => `<span class="wo-day${d.done ? ' is-done' : ''}${d.today ? ' is-today' : ''}${d.future ? ' is-future' : ''}"><i class="wo-bar"></i><span class="wo-dw">${d.dow}</span></span>`)
-      .join('');
+    syncWeek(el.querySelector('[data-slot=wo-week]'), week);
 
     // 알람
     const alarms = s.data.alarms.filter((a) => a.enabled).sort((a, b) => a.time.localeCompare(b.time));
