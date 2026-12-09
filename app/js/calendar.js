@@ -107,7 +107,7 @@ function monthHTML(y, m, s) {
     const label = `${d.getMonth() + 1}월 ${d.getDate()}일${hol ? `, ${hol}` : ''}${wo ? ', 운동' : ''}${evs.length ? `, 일정 ${evs.length}개` : ''}`;
     cells.push(`
       <button class="${cls}" data-date="${iso}" aria-label="${esc(label)}" aria-pressed="${iso === selected}">
-        ${wo ? `<span class="cal-day"><span class="cal-num">${d.getDate()}</span><span class="cal-wo" aria-hidden="true"></span></span>` : `<span class="cal-num">${d.getDate()}</span>`}
+        <span class="cal-num${wo ? ' has-wo' : ''}">${d.getDate()}</span>
         ${wx ? `<span class="cal-wx" title="${wx.min}° ~ ${wx.max}°" aria-hidden="true">${wx.emoji}</span>` : ''}
         ${hol ? `<span class="cal-hol">${esc(hol)}</span>` : ''}
         ${chips}${more}
