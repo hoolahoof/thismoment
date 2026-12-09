@@ -5,7 +5,7 @@ import { esc, toISODate, parseDate, todayLocal, ddayLabel, daysUntil, icons } fr
 import { localISO, eventsOn, parseRule, sameRule, describeRule, hm, eventTime, daysBetween, addDays } from './recur.js';
 import { COLORS, colorOf, isCustomColor, REPEAT_ICON } from './colors.js';
 import { weatherOn, onWeather, loadWeather } from './weather.js';
-import { pickEmoji, emojiTag } from './emoji.js';
+import { pickEmoji } from './emoji.js';
 import { setupSearch, searchDialogHTML, searchIcon } from './search.js';
 import { applyEdit, createEvent, linkDday, deleteEvent, askScope, scopeOptions, findOccurrence, moveEvent } from './events.js';
 import { didWorkout } from './workout.js';
@@ -97,8 +97,10 @@ function monthHTML(y, m, s) {
       hol || dow === 0 ? 'red' : dow === 6 ? 'blue' : '',
     ].join(' ');
     const maxChips = WIDE.matches ? (hol ? 2 : 3) : (hol ? 1 : 2);
+    // 칸이 좁아 이모티콘까지 넣으면 제목이 잘린다 → 칸 안 칩은 제목만.
+    // 이모티콘은 날짜를 눌러 열리는 날짜 패널·일정 상세 창에서 보여 준다
     const chips = evs.slice(0, maxChips)
-      .map((ev) => `<span class="chip-ev" data-event="${ev.id}" data-occ="${ev._occ}" style="background:${colorOf(ev.color).bg}"><span class="chip-t">${esc(ev.title)}</span>${emojiTag(ev)}</span>`)
+      .map((ev) => `<span class="chip-ev" data-event="${ev.id}" data-occ="${ev._occ}" style="background:${colorOf(ev.color).bg}"><span class="chip-t">${esc(ev.title)}</span></span>`)
       .join('');
     const more = evs.length > maxChips ? `<span class="chip-more">+${evs.length - maxChips}</span>` : '';
     const wx = weatherOn(iso);
