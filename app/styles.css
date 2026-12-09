@@ -356,10 +356,11 @@ a.btn { text-decoration: none; }
 .cal-cell.other.red { background: color-mix(in srgb, var(--color-danger-soft) 45%, transparent); }
 .cal-cell.other.blue { background: color-mix(in srgb, var(--color-sat-soft) 45%, transparent); }
 .cal-num { align-self: center; width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: var(--font-size-sm); }
-/* 운동한 날: 날짜 숫자 왼쪽에만 💪 (일정 막대 대신). 숫자는 가운데 그대로 두고 왼쪽 빈칸에 붙인다 */
-.cal-day { align-self: stretch; display: flex; align-items: center; position: relative; }
-.cal-day .cal-num { margin: 0 auto; }
-.cal-wo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 9px; line-height: 1; }
+/* 운동한 날: 일정 막대 대신 날짜 숫자 아래 초록 언더라인. 숫자는 가운데 그대로 두고,
+   언더라인은 '오늘' 파란 원 아래로 1.5px 띄우고 폭을 숫자보다 좀은 12~14px로 두어 원과 섞이지 않게 한다 */
+.cal-day { align-self: stretch; display: flex; flex-direction: column; align-items: center; }
+.cal-day .cal-num { margin: 0; flex: none; }
+.cal-wo { flex: none; width: 12px; height: 2.5px; margin-top: 1.5px; border-radius: 2px; background: var(--color-ok); }
 .cal-cell.red .cal-num { color: var(--color-danger); }
 .cal-cell.blue .cal-num { color: var(--color-accent); }
 .cal-cell.today .cal-num { background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--font-weight-bold); }
@@ -798,8 +799,8 @@ dialog.sheet.tall { height: 92dvh; }
   .view:has(.cal-head) > .kbd-hint { display: block; grid-column: 1; margin: 0; }
   .view:has(.cal-head) > .fab { display: none; }
   .cal-cell { min-height: 112px; padding: 4px 4px 6px; }
-  /* 데스크탑은 칸이 넓어서 날짜 숫자 바로 왼쪽에 붙인다 */
-  .cal-wo { left: auto; right: calc(50% + 14px); font-size: 13px; }
+  /* 데스크탑은 칸이 넓어서 언더라인을 조금 넓게 */
+  .cal-wo { width: 14px; }
   .cal-wx { top: 5px; right: 6px; font-size: 14px; }
   .cal-grid .chip-ev { font-size: 12px; line-height: 18px; padding: 0 5px; }
   .cal-hol, .chip-more { font-size: 11px; }

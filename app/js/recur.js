@@ -125,7 +125,7 @@ export function occurrenceAt(ev, occISO) {
 
 // 운동 체크는 표를 새로 만들지 않고 일정(events)에 하루 종일 '운동' 한 줄로 저장한다.
 // 그 줄은 '일정'이 아니라 체크 표시이므로, 일정을 보여주는 어느 화면에도 나오지 않게 여기서 걸러낸다.
-// (달력에는 날짜 왼쪽 💪 로만 보인다. 세는 쪽은 eventsOnAll 로 원본을 본다)
+// (달력에는 날짜 숫자 아래 초록 언더라인으로만 보인다. 세는 쪽은 eventsOnAll 로 원본을 본다)
 export function isWorkoutEvent(ev) {
   return !!ev.all_day && !ev.is_holiday && (ev.title || '').trim() === '운동';
 }

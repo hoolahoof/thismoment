@@ -1,6 +1,6 @@
 // 오늘 운동: 표를 새로 만들지 않고 일정(events)에 하루 종일 '운동' 한 줄을 넣고 빼는 방식.
 // 그 줄은 화면 어디에도 '일정'으로 나오지 않는다(recur.js의 eventsOn이 걸러냄).
-// 홈 카드에서 체크하면 '오운완'으로 바뀌고, 달력에는 그 날짜 숫자 왼쪽에 💪 만 붙는다.
+// 홈 카드에서 체크하면 '오운완'으로 바뀌고, 달력에는 그 날짜 숫자 아래 초록 언더라인이 그어진다.
 // 그래서 PC·아이폰 실시간 동기화가 그대로 따라온다. (SQL 실행 필요 없음)
 import { eventsOnAll, addDays, isWorkoutEvent } from './recur.js';
 import { toISODate, parseDate, todayLocal } from './util.js';
@@ -18,7 +18,7 @@ export function exercisesOn(iso, events) {
   return eventsOnAll(iso, events || []).filter(isExercise);
 }
 
-// 그 날 운동했는지 (달력 칸의 💪)
+// 그 날 운동했는지 (달력 칸의 초록 언더라인)
 export function didWorkout(iso, events) {
   return exercisesOn(iso, events).length > 0;
 }
