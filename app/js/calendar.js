@@ -118,6 +118,40 @@ function monthHTML(y, m, s) {
   return cells.join('');
 }
 
+// 칸이 좁아 제목이 다 들어가지 않을 때: `…`(말줄임표)도, 글자가 반쪽만 남는 잘림도 없이
+// 칸에 온전히 들어가는 글자까지만 보여 준다. 폭이 바뀌면(회전·창 크기·글꼴 로딩)
+// 원래 제목에서 다시 맞추므로 좁아졌다 넓어져도 글자가 돌아온다.
+function fitChips(root) {
+  for (const chip of root.querySelectorAll('.chip-ev')) {
+    const t = chip.querySelector('.chip-t');
+    if (!t) continue;
+    const full = chip.dataset.full ?? (chip.dataset.full = t.textContent);
+    t.textContent = full;
+    // clientWidth 0 = 아직 화면에 없음(숨은 화면). 그때는 손대지 않는다
+    if (!t.clientWidth || t.scrollWidth <= t.clientWidth) continue;
+    const chars = Array.from(full); // 이모지 등 한 글자가 여러 코드포인트여도 반으로 자르지 않게
+    let ok = 0;
+    let lo = 0;
+    let hi = chars.length;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      t.textContent = chars.slice(0, mid).join('');
+      if (t.scrollWidth <= t.clientWidth) { ok = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    t.textContent = chars.slice(0, ok).join('').trimEnd();
+  }
+}
+
+// 회전·창 크기·글꼴(Noto Sans KR) 로딩으로 칸 폭이 바뀌면 다시 맞춘다. 화면이 떠 있을 때만.
+let refitTimer = 0;
+function refitChipsSoon() {
+  clearTimeout(refitTimer);
+  refitTimer = setTimeout(() => { if (ctx?.el.isConnected) fitChips(ctx.el); }, 120);
+}
+window.addEventListener('resize', refitChipsSoon);
+document.fonts?.ready.then(refitChipsSoon);
+
 export const calendar = {
   mount(el) {
     el.innerHTML = `
@@ -449,6 +483,7 @@ export const calendar = {
     gridEl.innerHTML = monthHTML(viewY, viewM, s);
     el.querySelector('[data-slot=grid-prev]').innerHTML = monthHTML(pm.getFullYear(), pm.getMonth(), s);
     el.querySelector('[data-slot=grid-next]').innerHTML = monthHTML(nm.getFullYear(), nm.getMonth(), s);
+    fitChips(el); // 칸 폭에 들어가는 글자까지만 남긴다(…·반쪽 잘림 없이)
     el.querySelector('[data-slot=cal-vp]').style.height = `${gridEl.offsetHeight}px`; // 보이는 높이는 이번 달 기준
 
     // 선택한 날
