@@ -380,8 +380,11 @@ a.btn { text-decoration: none; }
     border-left: 0; border-right: 0; border-radius: 0;
   }
   .cal-cell { padding-left: 0; padding-right: 0; }
+  /* 칸 폭이 좁아 긴 제목은 1줄에 다 못 들어간다. 글자 중간에서 잘려("할머니네 등 교") 깨져 보이던
+     `text-overflow: clip` 대신 …으로 마감해 어디서 끊겼는지 보이게 한다.
+     좌우 패딩 0·`font-size: 9.5px`·`letter-spacing: -0.03em`으로 가용 폭은 그대로 넓게 둔다 */
   .cal-grid .chip-ev { font-size: 9.5px; line-height: 15px; padding: 0 2px; letter-spacing: -0.03em; }
-  .cal-cell .chip-t { text-overflow: clip; }
+  .cal-cell .chip-t { text-overflow: ellipsis; white-space: nowrap; }
 }
 .cal-cell.in-range { background: var(--color-accent-soft); border-radius: 0; }
 .cal-cell.in-range .cal-num { font-weight: var(--font-weight-bold); }
